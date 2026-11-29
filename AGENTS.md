@@ -29,7 +29,7 @@ about *testing against real Pi* and *what this repo deliberately does not do*.
 
 ```
 pi-extensions/
-├── README.md                    # Public-facing: what this is, what it publishes, NPM_TOKEN caveat
+├── README.md                    # Public-facing: what this is, what it publishes, how it releases
 ├── AGENTS.md                    # This file — the agent's operating manual
 ├── CLAUDE.md                    # Symlink -> AGENTS.md (do not turn this into a real file)
 ├── LICENSE                      # MIT, matching tadasant/zimmer
@@ -56,7 +56,7 @@ pi-extensions/
 │   ├── harness/                 # Pinned-Pi download check + runPi() subprocess driver
 │   └── tests/                   # air-hooks / hooks / plugins e2e suites
 ├── scripts/                     # Pin guard, Pi installer, bundle prep, publish dry run
-└── .github/workflows/           # ci.yml (lint, unit, e2e, dry run), release.yml (NPM_TOKEN), alert-ci-failure.yml (Slack)
+└── .github/workflows/           # ci.yml (lint, unit, e2e, dry run), release.yml (npm trusted publishing), alert-ci-failure.yml (Slack)
 ```
 
 **Notes on the layout that are not obvious:**
@@ -203,10 +203,15 @@ they do not substitute for the e2e suite.
 
 ## Publishing
 
-Packages are published to npm from CI, by pushing a `v*` tag. This requires an `NPM_TOKEN`
-repository secret, which **is** configured. Build and test CI must not depend on it; only the
-release path may. Never attempt to create, obtain, rotate, or print that credential — if the
-release path ever fails on authentication, say so plainly and stop.
+Packages are published to npm from CI, by pushing a `v*` tag. Authentication is **npm
+Trusted Publishing** (OIDC): there is no npm token and no repository secret. Each package's
+Trusted Publisher setting on npmjs.com names this repository, the workflow file
+`release.yml`, and the environment `npm-publish`, so renaming that file or changing the
+publish job's `environment:` breaks publishing until both packages' settings are updated to
+match. Trusted publishing needs npm ≥ 11.5.1, which the publish job installs (pinned)
+because Node 22 ships npm 10. Build and test CI must not depend on any credential. Never
+attempt to create, obtain, rotate, or print an npm token — if the release path ever fails on
+authentication, say so plainly and stop.
 
 `main` is protected by a repository ruleset mirroring `tadasant/zimmer`: squash merges only,
 linear history, no force-push or deletion, and one required status check — `all-checks-pass`,

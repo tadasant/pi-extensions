@@ -2,10 +2,13 @@ name: Release
 
 # Publishes the packages to npm.
 #
-# Requires an `NPM_TOKEN` repository secret (an npm automation token with publish
-# rights on the @tadasant scope). If it is missing, the job below fails fast with
-# that message rather than half-publishing. CI (build, lint, unit, e2e) does not
-# depend on the secret in any way.
+# Authenticates through npm Trusted Publishing (OIDC): no npm token, no secret.
+# Each package on npmjs.com names this repository, this workflow file
+# (`release.yml`) and the `npm-publish` environment as its trusted publisher, and
+# npm exchanges the job's GitHub OIDC token for a short-lived publish credential.
+# Renaming this file, or changing the publish job's `environment:`, breaks that
+# match — update both packages' Trusted Publisher settings on npmjs.com with it.
+# CI (build, lint, unit, e2e) needs no credential of any kind.
 #
 # Triggered by pushing a tag like `v0.1.0`, or manually with a dry-run option.
 #
@@ -58,8 +61,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: npm-publish
-    # `id-token: write` is what `npm publish --provenance` needs to mint its
-    # attestation. Granted here, to this job only, rather than workflow-wide: the
+    # `id-token: write` is what trusted publishing exchanges for a publish
+    # credential, and what `--provenance` signs its attestation with. Granted here, to this job only, rather than workflow-wide: the
     # `verify` job above runs arbitrary test subprocesses and has no
     # business holding an OIDC-minting permission.
     permissions:
@@ -72,17 +75,11 @@ jobs:
           node-version: "22"
           cache: npm
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm >= 11.5.1; Node 22 ships npm 10. Pinned to an
+      # exact version, like everything else this repo downloads.
+      - name: Install an npm that supports trusted publishing
+        run: npm install -g npm@11.6.2 && npm --version
       - run: npm ci
-      - name: Require the npm credential
-        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "${NODE_AUTH_TOKEN}" ]; then
-            echo "::error::NPM_TOKEN is not configured on this repository, so nothing can be published."
-            echo "::error::Create an npm automation token with publish rights on the @tadasant scope and add it as the NPM_TOKEN repository secret."
-            exit 1
-          fi
       - name: Check the tag matches the package versions
         if: ${{ github.event_name == 'push' }}
         run: node scripts/check-release-tag.mjs "${GITHUB_REF_NAME}"
@@ -91,8 +88,6 @@ jobs:
         run: npm run pack:dry-run
       - name: Publish
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm publish --workspace @tadasant/pi-hooks --provenance --access public
           npm publish --workspace @tadasant/pi-plugins --provenance --access public

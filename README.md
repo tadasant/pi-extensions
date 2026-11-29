@@ -31,9 +31,9 @@ The sibling concern, MCP, is handled elsewhere: [`nicobailon/pi-mcp-adapter`](ht
 (and Tadas's fork, [`tadasant/pi-mcp-adapter`](https://github.com/tadasant/pi-mcp-adapter))
 already gives Pi MCP support as a Pi extension. Nothing in this repo re-implements MCP.
 
-> **Status: implemented, not yet published.** Both packages, the test suite, and CI all
-> exist and are green. Publishing to npm is blocked on an `NPM_TOKEN` repository secret
-> that a human has now added — see [Releasing](#releasing).
+> **Status: implemented and published.** Both packages, the test suite, and CI all
+> exist and are green; releases publish from CI through npm Trusted Publishing — see
+> [Releasing](#releasing).
 
 ## What this publishes
 
@@ -124,8 +124,10 @@ npm run test:e2e  # e2e: the real pinned Pi binary, driven end to end
 
 ## Releasing
 
-Publishing to npm needs an `NPM_TOKEN` repository secret with publish rights on the
-`@tadasant` scope. **That secret is configured.** Pushing a `v*` tag runs
+Publishing uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)
+(OIDC), so there is **no npm token and no repository secret**. Each package's settings on
+npmjs.com name `tadasant/pi-extensions`, the workflow `release.yml`, and the environment
+`npm-publish` as its trusted publisher. Pushing a `v*` tag runs
 `.github/workflows/release.yml`, which re-verifies everything (pin guard, lint,
 typecheck, unit, e2e) and then publishes both packages with npm provenance:
 
