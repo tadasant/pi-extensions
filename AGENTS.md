@@ -204,7 +204,7 @@ they do not substitute for the e2e suite.
 ## Publishing
 
 Packages are published to npm from CI, by pushing a `v*` tag. Authentication is **npm
-Trusted Publishing** (OIDC): there is no npm token and no repository secret. Each package's
+Trusted Publishing** (OIDC): the release path uses no npm token and reads no repository secret. Each package's
 Trusted Publisher setting on npmjs.com names this repository, the workflow file
 `release.yml`, and the environment `npm-publish`, so renaming that file or changing the
 publish job's `environment:` breaks publishing until both packages' settings are updated to

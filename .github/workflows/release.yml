@@ -62,9 +62,10 @@ jobs:
     timeout-minutes: 15
     environment: npm-publish
     # `id-token: write` is what trusted publishing exchanges for a publish
-    # credential, and what `--provenance` signs its attestation with. Granted here, to this job only, rather than workflow-wide: the
-    # `verify` job above runs arbitrary test subprocesses and has no
-    # business holding an OIDC-minting permission.
+    # credential, and what `--provenance` signs its attestation with. Granted
+    # here, to this job only, rather than workflow-wide: the `verify` job above
+    # runs arbitrary test subprocesses and has no business holding an
+    # OIDC-minting permission.
     permissions:
       contents: read
       id-token: write

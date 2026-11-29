@@ -125,7 +125,7 @@ npm run test:e2e  # e2e: the real pinned Pi binary, driven end to end
 ## Releasing
 
 Publishing uses [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)
-(OIDC), so there is **no npm token and no repository secret**. Each package's settings on
+(OIDC), so the release path uses **no npm token and reads no repository secret**. Each package's settings on
 npmjs.com name `tadasant/pi-extensions`, the workflow `release.yml`, and the environment
 `npm-publish` as its trusted publisher. Pushing a `v*` tag runs
 `.github/workflows/release.yml`, which re-verifies everything (pin guard, lint,
@@ -142,7 +142,7 @@ Every push to `main` and every same-repo pull request also runs `npm run pack:dr
 for both packages and then asserts the resulting tarballs actually contain the
 resources their `pi` manifests promise — the check that caught a `bundledDependencies`
 gap that would have shipped a tarball pointing at a nonexistent extension path. Build
-and test CI does not depend on the secret in any way.
+and test CI needs no credential of any kind.
 
 ## License
 
