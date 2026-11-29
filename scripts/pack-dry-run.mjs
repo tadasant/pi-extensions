@@ -97,4 +97,4 @@ if (failed) {
   process.exit(1);
 }
 console.log("\nAll publishable packages produced complete tarballs.");
-console.log("Publishing itself is gated on the NPM_TOKEN repository secret.");
+console.log("Publishing itself happens in release.yml, through npm trusted publishing.");
