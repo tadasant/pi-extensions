@@ -114,8 +114,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      # Proves the tarballs are well-formed without needing NPM_TOKEN. Publishing
-      # itself lives in release.yml and is gated on that secret.
+      # Proves the tarballs are well-formed without any npm credential. Publishing
+      # itself lives in release.yml, through npm trusted publishing.
       - run: npm run pack:dry-run
 
   # Single aggregate gate for the branch ruleset. `all-checks-pass` is the one required
