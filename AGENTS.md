@@ -264,7 +264,8 @@ moved to hosted runners.
 
 `alert-ci-failure.yml` posts CI failures to `#alerts` in the Tadasant Slack, and reads two repo
 secrets, `SLACK_BOT_TOKEN` and `SLACK_ALERTS_CHANNEL_ID`. It began as a verbatim copy of
-zimmer's listener and is **no longer verbatim**, in exactly one behavioural place: the alert job fires on a
+zimmer's listener and is **no longer verbatim**. It does not carry zimmer's automatic re-run of jobs that never got a
+runner. Its message names the ref that failed instead of always saying `main`. And the alert job fires on a
 triggering run whose `workflow_run.event` is `push`, **in addition to** the sibling repos'
 `head_branch == 'main' && event != 'pull_request'` test. That extra disjunct is deliberate and
 specific to this repo — `release.yml` here fires on `push: tags: ["v*"]`, and a tag-triggered
