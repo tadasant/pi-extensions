@@ -2,9 +2,9 @@
 # and both are on.
 #
 # Coverage. The repo has one npm lockfile: the root package-lock.json, which also resolves
-# the packages/* workspaces. Every other version it uses lives in a workflow.
+# the packages/* workspaces. The workflows' actions are the other covered set.
 #
-# Not covered, because Dependabot cannot read them. Bump these by hand:
+# Not covered, because Dependabot cannot read them or proposes nothing for them. Bump these by hand:
 #   - e2e/pi-version.json      the Pi CLI the e2e suite downloads. See "The Pi pin" below.
 #   - release.yml              `npm install -g npm@<exact>`
 #   - ci.yml, release.yml      the Node major given to setup-node
