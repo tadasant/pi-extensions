@@ -16,8 +16,7 @@ import type { AddressInfo } from "node:net";
 
 /** One scripted assistant turn. */
 export type ScriptedTurn =
-  | { type: "text"; text: string }
-  | { type: "tool"; tool: string; args: Record<string, unknown> };
+  { type: "text"; text: string } | { type: "tool"; tool: string; args: Record<string, unknown> };
 
 export interface RecordedRequest {
   url: string;

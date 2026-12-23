@@ -107,11 +107,7 @@ export interface CommandAction {
 }
 
 export type HookAction =
-  | BlockAction
-  | NotifyAction
-  | PatchInputAction
-  | ContextAction
-  | CommandAction;
+  BlockAction | NotifyAction | PatchInputAction | ContextAction | CommandAction;
 
 /**
  * The JSON a `command` action may print on stdout to steer Pi.
