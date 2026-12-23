@@ -56,6 +56,7 @@ pi-extensions/
 │   ├── harness/                 # Pinned-Pi download check + runPi() subprocess driver
 │   └── tests/                   # air-hooks / hooks / plugins e2e suites
 ├── scripts/                     # Pin guard, Pi installer, bundle prep, publish dry run
+├── .github/dependabot.yml        # Dependabot version updates: what is covered, and what is not
 └── .github/workflows/           # ci.yml (lint, unit, e2e, dry run), release.yml (npm trusted publishing), alert-ci-failure.yml (Slack)
 ```
 
@@ -218,6 +219,25 @@ linear history, no force-push or deletion, and one required status check — `al
 the aggregate job at the end of `ci.yml`. Requiring that single check rather than enumerating
 jobs means adding or renaming a CI job never needs a settings change; it does mean a new job
 must be added to that job's `needs:` list or it will not gate anything.
+
+## Dependency updates
+
+`.github/dependabot.yml` covers the root `package-lock.json` (which resolves the workspaces too)
+and the workflows' actions, and its header lists what it cannot see. Dependabot alerts and
+automated security fixes are on.
+
+- **Merging to `main` publishes nothing.** It runs `ci.yml`, whose `package` job is a dry run.
+  Only a `v*` tag, or a manual `release.yml` dispatch with `dry_run: false`, publishes.
+- **The published tarballs carry no third-party code.** pi-plugins bundles only pi-hooks, and
+  the rest are peers. So the lockfile affects CI and development, not what users install.
+- **A Dependabot PR that bumps Pi is red on purpose.** Set `e2e/pi-version.json` to the same
+  version, then let e2e run against the new binary.
+- **Do not adopt a release less than 7 days old** (3 for a security fix with no older fix), and
+  do not install one to try it: install scripts run with your credentials. The cooldown applies
+  this to Dependabot's version updates; `npm install --before=<date>` applies it by hand.
+- **The e2e harness limits what `npx` may fetch.** The plugin fixture's MCP server is an unpinned
+  `npx -y` command that a test run really executes, so `e2e/harness/pi.ts` sets
+  `npm_config_before` to a week ago.
 
 ## CI runs on GitHub-hosted runners
 
