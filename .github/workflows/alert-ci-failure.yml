@@ -19,8 +19,9 @@ name: CI failure alert
 # branch-name test alone could never alert on a failed release. zimmer and strad
 # release from a push to `main` and do not have the problem. Keep the rest of the file
 # in sync with them and change it together; treat that one disjunct, and the comment
-# block on it, as this repo's own. zimmer's copy also re-runs jobs that never got a
-# runner, which this one does not carry. (The runner comments below also differ, because
+# block on it, as this repo's own. The message also names the ref that failed, where
+# zimmer's says `main`, because a tag run is not on main. zimmer's copy also re-runs jobs
+# that never got a runner, which this one does not carry. (The runner comments below also differ, because
 # this repo's CI runs on ubuntu-latest while the siblings' runs self-hosted; that
 # difference is comment-only.)
 #
