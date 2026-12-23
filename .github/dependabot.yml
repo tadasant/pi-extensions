@@ -1,0 +1,67 @@
+# Dependabot version updates. Alerts and automated security fixes are repository settings,
+# and both are on.
+#
+# Coverage. The repo has one npm lockfile: the root package-lock.json, which also resolves
+# the packages/* workspaces. Every other version it uses lives in a workflow.
+#
+# Not covered, because Dependabot cannot read them. Bump these by hand:
+#   - e2e/pi-version.json      the Pi CLI the e2e suite downloads. See "The Pi pin" below.
+#   - release.yml              `npm install -g npm@<exact>`
+#   - ci.yml, release.yml      the Node major given to setup-node
+#
+# The Pi pin. @earendil-works/pi-coding-agent is an exact pin held in two places: the root
+# devDependency and e2e/pi-version.json, and `npm run check:pin` fails when they differ. It is
+# in no group, so Dependabot proposes it alone, and that PR is red until somebody sets
+# e2e/pi-version.json to match and lets the e2e suite run against the new binary. That is
+# deliberate: moving the pin is a decision, not a routine merge.
+#
+# Cooldown. CI runs new code as soon as a PR opens, so a release has to be a week old before
+# it is proposed. Security updates ignore the cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    # Raise a range only when the new version falls outside it. pi-plugins' peer range on
+    # pi-mcp-adapter (>=2.27.0) is published, and a routine bump must not narrow it for users.
+    versioning-strategy: increase-if-necessary
+    groups:
+      # Majors stay out of every group, so each arrives as its own PR and reverts alone.
+      dev-tooling:
+        applies-to: version-updates
+        patterns:
+          - "@biomejs/*"
+          - "@types/*"
+          - "typebox"
+          - "typescript"
+          - "vitest"
+        update-types:
+          - minor
+          - patch
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "@earendil-works/*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
