@@ -194,8 +194,9 @@ export async function runPi(options: RunPiOptions): Promise<PiRunResult> {
       PI_OFFLINE: "1",
       PI_SKIP_VERSION_CHECK: "1",
       PI_TELEMETRY: "0",
-      // A fixture's MCP server is an unpinned `npx` command. Never let a test download it.
-      npm_config_offline: "true",
+      // A fixture's MCP server is an unpinned `npx` command, and the adapter runs it. Make npm
+      // ignore anything published in the last week, so a test never runs a brand-new release.
+      npm_config_before: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
       NO_COLOR: "1",
       ...options.env,
     },

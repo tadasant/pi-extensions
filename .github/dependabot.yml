@@ -8,6 +8,9 @@
 #   - e2e/pi-version.json      the Pi CLI the e2e suite downloads. See "The Pi pin" below.
 #   - release.yml              `npm install -g npm@<exact>`
 #   - ci.yml, release.yml      the Node major given to setup-node
+#   - pi-mcp-adapter           declared only as a peer of pi-plugins, and Dependabot proposes
+#                              version updates only for dependencies and devDependencies.
+#                              It still gets security updates.
 #
 # The Pi pin. @earendil-works/pi-coding-agent is an exact pin held in two places: the root
 # devDependency and e2e/pi-version.json, and `npm run check:pin` fails when they differ. It is
@@ -26,8 +29,8 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
-    # Raise a range only when the new version falls outside it. pi-plugins' peer range on
-    # pi-mcp-adapter (>=2.27.0) is published, and a routine bump must not narrow it for users.
+    # Raise a range in package.json only when the new version falls outside it, so a routine
+    # update is a lockfile change.
     versioning-strategy: increase-if-necessary
     groups:
       # Majors stay out of every group, so each arrives as its own PR and reverts alone.

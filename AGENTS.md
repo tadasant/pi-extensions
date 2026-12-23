@@ -235,8 +235,9 @@ automated security fixes are on.
 - **Do not adopt a release less than 7 days old** (3 for a security fix with no older fix), and
   do not install one to try it: install scripts run with your credentials. The cooldown applies
   this to Dependabot's version updates; `npm install --before=<date>` applies it by hand.
-- **The e2e harness runs Pi with `npm_config_offline`.** The plugin fixture's MCP server is an
-  unpinned `npx -y` command, and without this a test run downloads and executes its newest release.
+- **The e2e harness limits what `npx` may fetch.** The plugin fixture's MCP server is an unpinned
+  `npx -y` command that a test run really executes, so `e2e/harness/pi.ts` sets
+  `npm_config_before` to a week ago.
 
 ## CI runs on GitHub-hosted runners
 
