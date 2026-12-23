@@ -129,9 +129,22 @@ pi install npm:@tadasant/pi-plugins
 ```
 
 **If the adapter is missing, this package says so and keeps going.** The servers are
-still written to `.pi/mcp.json` — they start the moment you install the adapter — and
+still written to `.pi/mcp.json`, ready for when you install the adapter, and
 startup logs plus `/plugins` state plainly that it is not installed. A plugin that is
 silently half-activated is the failure this avoids.
+
+**Which adapter version to use.** On Pi 0.99 and later, use pi-mcp-adapter 5.0 or later. On an
+older Pi, use 2.x. Versions 3.x and 4.x never read `.pi/mcp.json`, and 5.0 and later read it
+only on Pi 0.99 and later, so elsewhere a plugin's servers never load.
+
+**The adapter asks before it starts a plugin's servers.** From 3.0, servers defined by a
+project run only once the project is trusted and you approve them. A headless run skips
+unapproved servers unless you set `settings.projectServers` to `"allow"` in your user-global
+adapter config or, from 5.4, pass `--mcp-project-servers allow`.
+
+**OAuth and custom headers do not combine.** If a plugin's server sets both, the adapter sends
+the headers and does not use OAuth. From adapter 5.0, only a callback URL on `localhost` or
+another loopback address is used. For any other, the adapter falls back to its default.
 
 ### How the MCP handoff works
 
@@ -143,7 +156,7 @@ Writes are conservative. Servers this package owns are tagged with an
 `x-pi-plugins` provenance key, so:
 
 - hand-written entries are never modified — and names claimed by the *other* configs
-  the adapter merges first (`~/.config/mcp/mcp.json`, the Pi global config, and
+  the adapter merges first (`~/.config/mcp/mcp.json`, the Pi and adapter global configs, and
   `<cwd>/.mcp.json`) are reserved too, since its merge is a shallow later-wins spread
   that would otherwise blend our entry into someone else's;
 - a plugin's server whose natural name is already taken is written under its

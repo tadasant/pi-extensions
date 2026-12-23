@@ -227,6 +227,9 @@ describe("MCP composition", () => {
     // real Pi, and check the adapter loaded the server pi-plugins wrote for it.
     const result = await runWithAir({
       withMcpAdapter: true,
+      // The adapter starts a project's servers only once the user approves them, and a
+      // headless run has nobody to ask. This is its documented opt-in for one process.
+      args: ["--mcp-project-servers", "allow"],
       script: [
         { type: "tool", tool: "bash", args: { command: "echo composed" } },
         { type: "text", text: "ok" },
@@ -238,11 +241,45 @@ describe("MCP composition", () => {
     // pi-plugins found it, so the "not installed" warning must be absent.
     expect(result.stderr).toContain("[pi-plugins] pi-mcp-adapter found at");
     expect(result.stderr).not.toContain("pi-mcp-adapter is NOT installed");
-    // The adapter is genuinely live and loaded *our* server: its gateway tool reaches
+    // The adapter is live and admitted *our* server (this does not prove the server itself
+    // starts, because the harness is offline): its gateway tool reaches
     // the model, and the tool's own description names the server pi-plugins wrote.
     const payload = JSON.stringify(result.llm.requests);
     expect(payload).toContain('"name":"mcp"');
     expect(payload).toContain("Servers: eslint-server");
+    expect(payload).not.toContain("Disabled servers");
+  });
+
+  it("leaves the server blocked when nobody approved it", async () => {
+    const result = await runWithAir({ withMcpAdapter: true });
+    expectCleanRun(result);
+    expect(result.stderr).toContain("wrote MCP server(s) eslint-server");
+    expect(JSON.stringify(result.llm.requests)).toMatch(/Disabled servers [^:]*: eslint-server/);
+  });
+});
+
+describe("MCP servers that use OAuth", () => {
+  it("are written in a form the installed adapter accepts", async () => {
+    const result = await runWithAir({
+      withMcpAdapter: true,
+      files: {
+        "catalog/mcp.json": JSON.stringify({
+          "eslint-server": {
+            description: "Remote server behind OAuth",
+            type: "streamable-http",
+            url: "http://127.0.0.1:9/mcp",
+            oauth: {
+              clientId: "abc",
+              scopes: ["read", "write"],
+              redirectUri: "http://127.0.0.1:8123/callback",
+            },
+          },
+        }),
+      },
+    });
+    expectCleanRun(result);
+    // Listed as awaiting approval. A server the adapter rejects is not listed at all.
+    expect(JSON.stringify(result.llm.requests)).toMatch(/Disabled servers [^:]*: eslint-server/);
   });
 });
 

@@ -1,5 +1,6 @@
 {
-  "comment": "The exact Pi CLI version the e2e suite downloads and drives. Never a range, never 'latest' — a green test against a moving target proves nothing. Bumping this is a deliberate, reviewable change; `npm run check:pin` fails CI if the root devDependency drifts from it.",
+  "comment": "The exact Pi CLI version the e2e suite downloads and drives. Never a range, never 'latest' — a green test against a moving target proves nothing. Bumping this is a deliberate, reviewable change; `npm run check:pin` fails CI if the root devDependency drifts from it. Recent Pi releases ship no npm-shrinkwrap.json, so `resolveBefore` pins the dependencies they leave as ranges: npm ignores anything published after it. Move it when bumping `version`, to a date at least 7 days in the past, so a brand-new release never runs here.",
   "package": "@earendil-works/pi-coding-agent",
-  "version": "0.84.4"
+  "version": "1.10.0",
+  "resolveBefore": "2026-12-15T00:00:00Z"
 }

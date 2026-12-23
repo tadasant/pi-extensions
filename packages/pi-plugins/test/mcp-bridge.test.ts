@@ -91,7 +91,7 @@ describe("translateServer", () => {
     expect(raw).toContain("${GH_TOKEN}");
   });
 
-  it("maps AIR oauth onto the adapter's oauth block and flags auth", () => {
+  it("maps AIR oauth onto the block both adapter 2.x and 5.x+ read", () => {
     const out = translateServer(
       {
         description: "d",
@@ -101,9 +101,37 @@ describe("translateServer", () => {
       },
       { SECRET: "shh" },
     );
-    expect(out.auth).toBe("oauth");
+    // A string here makes adapter 5.x+ skip the server.
+    expect(out).not.toHaveProperty("auth");
     // The secret stays a reference, for the same reason as env and headers.
-    expect(out.oauth).toEqual({ clientId: "abc", scopes: ["read"], clientSecret: "${SECRET}" });
+    expect(out.oauth).toEqual({ clientId: "abc", scope: "read", clientSecret: "${SECRET}" });
+  });
+
+  it("passes on only a callback URL the adapter can serve", () => {
+    const oauthFor = (redirectUri: string) =>
+      translateServer({ description: "d", url: "https://x/mcp", oauth: { redirectUri } }, {}).oauth;
+    const local = "http://127.0.0.1:8123/callback";
+    expect(oauthFor(local)).toEqual({ redirectUri: local, callbackUrl: local });
+    const portless = "http://localhost/callback";
+    expect(oauthFor(portless)).toEqual({ redirectUri: portless, callbackUrl: portless });
+    const hosted = "https://example.com/callback";
+    expect(oauthFor(hosted)).toEqual({ redirectUri: hosted });
+  });
+
+  it("expands variables in the callback URL, which the adapter checks before expanding", () => {
+    const redirectUri = "http://localhost:${PORT}/callback";
+    const entry = { description: "d", url: "https://x/mcp", oauth: { redirectUri } };
+    expect(translateServer(entry, { PORT: "8123" }).oauth).toEqual({
+      redirectUri,
+      callbackUrl: "http://localhost:8123/callback",
+    });
+  });
+
+  it("joins scopes, and leaves them out when the list is empty", () => {
+    const scopesFor = (scopes: string[]) =>
+      translateServer({ description: "d", url: "https://x/mcp", oauth: { scopes } }, {}).oauth;
+    expect(scopesFor(["read", "write"])).toEqual({ scope: "read write" });
+    expect(scopesFor([])).toEqual({});
   });
 });
 
@@ -145,6 +173,18 @@ describe("materializeMcpConfig", () => {
     expect(result.renamed).toEqual([{ id: "@local/eslint", key: "local_eslint" }]);
     expect(readConfig().eslint?.command).toBe("mine");
     expect(readConfig().local_eslint?.command).toBe("npx");
+  });
+
+  it("does not reuse a name the user claimed in the adapter's own global config", () => {
+    const agentDir = join(dir, "agent");
+    mkdirSync(agentDir, { recursive: true });
+    writeFileSync(
+      join(agentDir, "mcp-adapter.json"),
+      JSON.stringify({ mcpServers: { eslint: { command: "mine" } } }),
+    );
+    const result = materializeMcpConfig(dir, [server], { PI_CODING_AGENT_DIR: agentDir });
+    expect(result.renamed).toEqual([{ id: "@local/eslint", key: "local_eslint" }]);
+    expect(readConfig()).not.toHaveProperty("eslint");
   });
 
   it("preserves unrelated hand-written servers and other top-level keys", () => {
