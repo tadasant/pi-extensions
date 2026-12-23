@@ -12,14 +12,15 @@ name: CI failure alert
 #
 # tadasant/zimmer and tadasant/strad carry this listener under the identical secret
 # names, and it started life as a verbatim copy of theirs. It is NO LONGER verbatim,
-# deliberately, in exactly one behavioural place: the `if:` below alerts on a triggering run whose
+# deliberately. Its one addition: the `if:` below alerts on a triggering run whose
 # EVENT is `push`, IN ADDITION TO the sibling copies' branch-name test. The reason is
 # local to this repo -- `release.yml` here fires on `push: tags: ["v*"]`, and a
 # tag-triggered run carries the TAG in `head_branch` (`v0.2.0`), never `main`, so the
 # branch-name test alone could never alert on a failed release. zimmer and strad
 # release from a push to `main` and do not have the problem. Keep the rest of the file
 # in sync with them and change it together; treat that one disjunct, and the comment
-# block on it, as this repo's own. (The runner comments below also differ, because
+# block on it, as this repo's own. zimmer's copy also re-runs jobs that never got a
+# runner, which this one does not carry. (The runner comments below also differ, because
 # this repo's CI runs on ubuntu-latest while the siblings' runs self-hosted; that
 # difference is comment-only.)
 #
@@ -152,6 +153,10 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
           COMMIT_AUTHOR: ${{ github.event.workflow_run.head_commit.author.name }}
           FAILED_RUN_ID: ${{ github.event.workflow_run.id }}
+          # `dynamic/dependabot/...` for a Dependabot update job (version or security), which
+          # GitHub reports as a workflow run on main named
+          # "<ecosystem> in <dir> for <dep> - Update #<n>".
+          WORKFLOW_PATH: ${{ github.event.workflow_run.path }}
         run: |
           set -euo pipefail
 
@@ -183,6 +188,21 @@ jobs:
           WORKFLOW_NAME="${WORKFLOW_NAME:-(unnamed workflow)}"
           HEAD_BRANCH="${HEAD_BRANCH:-(ref unknown)}"
 
+          # A failed Dependabot update job is not a CI failure, and the commit at the head of
+          # main had nothing to do with it -- but it still pages: a failed SECURITY update
+          # (`security_update_not_possible`, typically a parent package pinning the vulnerable
+          # version) means a known advisory stays unpatched until somebody bumps the parent or
+          # adds an npm `overrides` entry. So it gets its own headline, no commit line, and a
+          # link to the open alerts, rather than going quiet.
+          HEADLINE="🚨 *CI failure on"
+          DEPENDABOT_ALERTS_URL=""
+          case "$WORKFLOW_PATH" in
+            dynamic/dependabot/*)
+              HEADLINE="🔒 *Dependabot could not complete an update on"
+              DEPENDABOT_ALERTS_URL="https://github.com/${REPO}/security/dependabot"
+              ;;
+          esac
+
           # Slack's `text` caps at 40k characters and rejects the whole message with
           # `msg_too_long` past it, so an absurd single-line commit subject would take
           # the alert down with it. #alerts wants a subject line, not an essay.
@@ -200,6 +220,8 @@ jobs:
             --arg subject "$COMMIT_SUBJECT" \
             --arg author "$COMMIT_AUTHOR" \
             --arg url "$RUN_URL" \
+            --arg headline "$HEADLINE" \
+            --arg alerts "$DEPENDABOT_ALERTS_URL" \
             '
             # Slack mrkdwn gives & < > special meaning; escape them or a commit message
             # like `fix: guard a < b` renders as a broken tag -- and an author name of
@@ -207,10 +229,12 @@ jobs:
             def slack: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
             {
               channel: $channel,
-              text: ("🚨 *CI failure on `\($ref | slack)`* in `\($repo | slack)`\n"
+              text: ("\($headline) `\($ref | slack)`* in `\($repo | slack)`\n"
                    + "*Workflow:* \($workflow | slack)\n"
-                   + "*Commit:* \($subject | slack) — _\($author | slack)_\n"
-                   + "<\($url)|View the failed run>")
+                   + (if $alerts == "" then "*Commit:* \($subject | slack) — _\($author | slack)_\n"
+                      else "*What it means:* if this was a security update, a known vulnerability is still unpatched: bump the package that pins it, or add an npm `overrides` entry.\n" end)
+                   + "<\($url)|View the failed run>"
+                   + (if $alerts == "" then "" else " · <\($alerts)|Open Dependabot alerts>" end))
             }')"
           echo "Slack payload:"
           echo "$payload"
