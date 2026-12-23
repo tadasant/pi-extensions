@@ -187,7 +187,8 @@ watered down by accident. The requirement:
 
 1. **Download a pinned version of the Pi CLI.** An exact version, recorded in the repo and
    bumped deliberately. Never `@latest` — an agent that floats the version has broken the
-   test's meaning.
+   test's meaning. Pi leaves some of its own dependencies as ranges, so the same file also
+   carries `resolveBefore`, the date npm resolves them as of. Bump the two together.
 2. **Run that real binary.** Do not stub Pi, do not import its internals and call them
    directly, do not assert against a hand-built fake `ExtensionAPI` and call it end-to-end.
    The question an e2e test answers is "does this hook actually fire inside a real Pi run?"
@@ -231,13 +232,12 @@ automated security fixes are on.
 - **The published tarballs carry no third-party code.** pi-plugins bundles only pi-hooks, and
   the rest are peers. So the lockfile affects CI and development, not what users install.
 - **A Dependabot PR that bumps Pi is red on purpose.** Set `e2e/pi-version.json` to the same
-  version, then let e2e run against the new binary.
+  version, move its `resolveBefore` date, then let e2e run against the new binary.
 - **Do not adopt a release less than 7 days old** (3 for a security fix with no older fix), and
   do not install one to try it: install scripts run with your credentials. The cooldown applies
   this to Dependabot's version updates; `npm install --before=<date>` applies it by hand.
-- **The e2e harness limits what `npx` may fetch.** The plugin fixture's MCP server is an unpinned
-  `npx -y` command that a test run really executes, so `e2e/harness/pi.ts` sets
-  `npm_config_before` to a week ago.
+- **The e2e harness keeps npm offline.** The plugin fixture's MCP server is an unpinned `npx -y`
+  command. `e2e/harness/pi.ts` sets `npm_config_offline`, so a test run never downloads it.
 
 ## CI runs on GitHub-hosted runners
 

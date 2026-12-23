@@ -194,10 +194,8 @@ export async function runPi(options: RunPiOptions): Promise<PiRunResult> {
       PI_OFFLINE: "1",
       PI_SKIP_VERSION_CHECK: "1",
       PI_TELEMETRY: "0",
-      // A fixture's MCP server is an unpinned `npx` command, and the adapter runs it. Make npm
-      // ignore anything published in the last week, so a fresh checkout or CI run never
-      // downloads a brand-new release. An `npx` cache you already have is still used as is.
-      npm_config_before: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+      // A fixture's MCP server is an unpinned `npx` command. Never let a test download it.
+      npm_config_offline: "true",
       NO_COLOR: "1",
       ...options.env,
     },
@@ -249,7 +247,11 @@ export async function runPi(options: RunPiOptions): Promise<PiRunResult> {
       events
         .filter((event) => event.type === "message_end")
         .map((event) => {
-          const message = event.message as { content?: { type: string; text?: string }[] };
+          const message = event.message as {
+            content?: string | { type: string; text?: string }[];
+          };
+          // Pi 1.x reports a plain-text message's content as a string.
+          if (typeof message?.content === "string") return message.content;
           return (message?.content ?? [])
             .filter((part) => part.type === "text")
             .map((part) => part.text ?? "")

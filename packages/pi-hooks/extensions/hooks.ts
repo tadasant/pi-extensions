@@ -163,7 +163,9 @@ export default function piHooks(pi: ExtensionAPI): void {
 
   pi.on("before_agent_start", async (event, ctx) =>
     guard("before_agent_start", undefined, async () => {
-      const outcome = await runner.dispatch({ event: "before_agent_start", prompt: event?.prompt });
+      // A run an extension starts with `pi.sendMessage(..., { triggerTurn: true })` has no prompt.
+      const prompt = event && "prompt" in event ? event.prompt : undefined;
+      const outcome = await runner.dispatch({ event: "before_agent_start", prompt });
       flushNotifications(outcome, ctx);
       if (outcome.context.length === 0) return undefined;
       return {

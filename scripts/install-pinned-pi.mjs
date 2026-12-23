@@ -15,6 +15,8 @@ const pin = JSON.parse(readFileSync(join(root, "e2e/pi-version.json"), "utf8"));
 
 export const PI_PACKAGE = pin.package;
 export const PI_VERSION = pin.version;
+/** Nothing published after this date is installed; see the comment in e2e/pi-version.json. */
+export const PI_RESOLVE_BEFORE = pin.resolveBefore;
 export const PI_INSTALL_DIR = join(root, ".e2e-cache", "pi", PI_VERSION);
 export const PI_CLI_ENTRY = join(
   PI_INSTALL_DIR,
@@ -42,6 +44,7 @@ export function installPinnedPi({ log = console.log } = {}) {
     [
       "install",
       `${PI_PACKAGE}@${PI_VERSION}`,
+      `--before=${PI_RESOLVE_BEFORE}`,
       "--no-audit",
       "--no-fund",
       "--no-save",

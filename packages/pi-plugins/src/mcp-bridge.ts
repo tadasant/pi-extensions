@@ -33,6 +33,8 @@ export function precedingConfigPaths(cwd: string, env: NodeJS.ProcessEnv): strin
   return [
     home ? join(home, ".config", "mcp", "mcp.json") : "",
     agentDir ? join(agentDir, "mcp.json") : "",
+    // The adapter's own user config, from 3.0.
+    agentDir ? join(agentDir, "mcp-adapter.json") : "",
     join(cwd, ".mcp.json"),
   ].filter(Boolean);
 }
@@ -67,7 +69,6 @@ export interface McpServerEntry {
   env?: Record<string, string>;
   url?: string;
   headers?: Record<string, string>;
-  auth?: "oauth" | "bearer" | false;
   oauth?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -97,6 +98,17 @@ export function serverKey(qualifiedId: string, taken: Set<string>): string {
   let suffix = 2;
   while (taken.has(candidate)) candidate = `${sanitize(qualifiedId.replace(/^@/, ""))}_${suffix++}`;
   return candidate;
+}
+
+function isLoopbackCallback(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    url.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+    url.search === "" &&
+    url.hash === ""
+  );
 }
 
 /**
@@ -138,13 +150,24 @@ export function translateServer(entry: McpEntry, env: NodeJS.ProcessEnv): McpSer
     const mapped: Record<string, unknown> = {};
     if (typeof oauth.clientId === "string") mapped.clientId = oauth.clientId;
     if (typeof oauth.clientSecret === "string") mapped.clientSecret = oauth.clientSecret;
-    if (Array.isArray(oauth.scopes)) mapped.scopes = oauth.scopes;
-    if (typeof oauth.redirectUri === "string") mapped.redirectUri = oauth.redirectUri;
+    // An empty scope would override the scopes the server advertises.
+    if (Array.isArray(oauth.scopes) && oauth.scopes.length > 0) {
+      mapped.scope = oauth.scopes.join(" ");
+    }
+    if (typeof oauth.redirectUri === "string") {
+      // Adapter 2.x reads `redirectUri`. From 5.0 it is `callbackUrl`, and one the adapter
+      // cannot serve makes it skip the whole server, so only a loopback URL is passed on. It
+      // is expanded here because the adapter checks it before expanding, and it is not secret.
+      mapped.redirectUri = oauth.redirectUri;
+      const callbackUrl = expand(oauth.redirectUri);
+      if (isLoopbackCallback(callbackUrl)) mapped.callbackUrl = callbackUrl;
+    }
     if (typeof oauth.authServerMetadataUrl === "string") {
       mapped.authServerMetadataUrl = oauth.authServerMetadataUrl;
     }
+    // No `auth: "oauth"`: from 5.0 the adapter skips a server whose `auth` is a string. Both
+    // versions use OAuth without it, unless the server also sets custom headers.
     out.oauth = mapped;
-    out.auth = "oauth";
   }
   return out;
 }
@@ -280,7 +303,7 @@ export function missingAdapterMessage(serverIds: string[], written = true): stri
     "`pi install npm:pi-mcp-adapter`." +
     (written
       ? " The servers have still been written to the MCP config, so they will start " +
-        "as soon as the adapter is present."
+        "once the adapter is present and you approve them."
       : " They could not be written either — see the config error above.")
   );
 }
