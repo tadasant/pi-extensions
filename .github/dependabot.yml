@@ -29,12 +29,6 @@ updates:
     # Raise a range in package.json only when the new version falls outside it, so a routine
     # update is a lockfile change.
     versioning-strategy: increase-if-necessary
-    ignore:
-      # Its major is the Node major these types describe. CI runs Node 22, so newer types
-      # would accept APIs that Node 22 does not have. Move both together.
-      - dependency-name: "@types/node"
-        update-types:
-          - version-update:semver-major
     groups:
       # Majors stay out of every group, so each arrives as its own PR and reverts alone.
       dev-tooling:
