@@ -4,10 +4,12 @@
 # Coverage. The repo has one npm lockfile: the root package-lock.json, which also resolves
 # the packages/* workspaces. The workflows' actions are the other covered set.
 #
-# Not covered, because Dependabot cannot read them. Bump these by hand:
+# Not covered, because Dependabot cannot read them or is told to ignore them. Bump these by
+# hand:
 #   - e2e/pi-version.json      the Pi CLI the e2e suite downloads. See "The Pi pin" below.
 #   - release.yml              `npm install -g npm@<exact>`
 #   - ci.yml, release.yml      the Node major given to setup-node
+#   - package.json             the @types/node major, which follows that Node major
 #
 # The Pi pin. @earendil-works/pi-coding-agent is an exact pin held in two places: the root
 # devDependency and e2e/pi-version.json, and `npm run check:pin` fails when they differ. It is
@@ -29,6 +31,13 @@ updates:
     # Raise a range in package.json only when the new version falls outside it, so a routine
     # update is a lockfile change.
     versioning-strategy: increase-if-necessary
+    # @types/node has to describe the Node that CI runs (22). Types for a newer major let code
+    # typecheck against APIs that Node does not have. When the setup-node major in ci.yml and
+    # release.yml moves, bump the @types/node major by hand in the same PR.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
     groups:
       # Majors stay out of every group, so each arrives as its own PR and reverts alone.
       dev-tooling:

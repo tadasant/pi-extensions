@@ -224,7 +224,7 @@ must be added to that job's `needs:` list or it will not gate anything.
 ## Dependency updates
 
 `.github/dependabot.yml` covers the root `package-lock.json` (which resolves the workspaces too)
-and the workflows' actions, and its header lists what it cannot see. Dependabot alerts and
+and the workflows' actions, and its header lists what it does not cover. Dependabot alerts and
 automated security fixes are on.
 
 - **Merging to `main` publishes nothing.** It runs `ci.yml`, whose `package` job is a dry run.
