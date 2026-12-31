@@ -45,7 +45,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Cache the pinned Pi install
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .e2e-cache
           key: pi-cli-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('e2e/pi-version.json') }}
