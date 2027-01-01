@@ -233,6 +233,10 @@ automated security fixes are on.
   the rest are peers. So the lockfile affects CI and development, not what users install.
 - **A Dependabot PR that bumps Pi is red on purpose.** Set `e2e/pi-version.json` to the same
   version, move its `resolveBefore` date, then let e2e run against the new binary.
+- **`overrides.minimatch` in the root `package.json` is temporary.** Pi pins minimatch to an
+  exact version that GHSA-p9q2-3w37-w9wr affects, so Dependabot cannot fix it alone. Remove the
+  override once the pinned Pi asks for 11.0.25 or later. It does not reach the e2e suite's Pi,
+  which is installed separately and keeps the version Pi pins.
 - **Do not adopt a release less than 7 days old** (3 for a security fix with no older fix), and
   do not install one to try it: install scripts run with your credentials. The cooldown applies
   this to Dependabot's version updates; `npm install --before=<date>` applies it by hand.
