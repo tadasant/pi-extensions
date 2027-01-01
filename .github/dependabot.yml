@@ -32,7 +32,7 @@ updates:
     # update is a lockfile change.
     versioning-strategy: increase-if-necessary
     # @types/node has to describe the Node that CI runs (22). Types for a newer major let code
-    # typecheck against APIs that Node does not have. When the setup-node major in ci.yml and
+    # typecheck against APIs that Node does not have. When the Node major set in ci.yml and
     # release.yml moves, bump the @types/node major by hand in the same PR.
     ignore:
       - dependency-name: "@types/node"
