@@ -34,6 +34,8 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.25"
+    "@earendil-works/pi-coding-agent": {
+      "minimatch": "^11.0.25"
+    }
   }
 }
